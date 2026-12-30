@@ -9,7 +9,20 @@ export PKG_CONFIG_PATH="${PKG_CONFIG_PATH:+${PKG_CONFIG_PATH}:}${PREFIX}/lib/pkg
 
 export PKG_CONFIG="$(which pkg-config)"
 
-meson setup ${MESON_ARGS} ..
+# Keep environment drivers first, followed by the target's Debian multiarch directory.
+driverdir="${PREFIX}/lib/dri"
+case "${target_platform}" in
+    linux-64)      driverdir+=:/usr/lib/x86_64-linux-gnu/dri ;;
+    linux-aarch64) driverdir+=:/usr/lib/aarch64-linux-gnu/dri ;;
+    linux-ppc64le) driverdir+=:/usr/lib/powerpc64le-linux-gnu/dri ;;
+    linux-riscv64) driverdir+=:/usr/lib/riscv64-linux-gnu/dri ;;
+esac
+
+# Fedora loads optional drivers before the default driver with the same name.
+driverdir+=:/usr/lib64/dri-nonfree:/usr/lib64/dri-freeworld:/usr/lib64/dri
+driverdir+=:/usr/lib/dri
+
+meson setup ${MESON_ARGS} -Ddriverdir="${driverdir}" ..
 
 ninja
 ninja install
